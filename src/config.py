@@ -215,4 +215,8 @@ EXTRAS = {
                         "Dívida bruta do governo geral (metodologia a partir de 2008)", "% do PIB", 13762, 0.05, 0.03),
     "dbgg_antiga": Extra("divida_bruta_governo_geral_ate_2007.csv",
                          "Dívida bruta do governo geral (metodologia até 2007)", "% do PIB", 4537, 0.05, 0.03),
+    "nfsp_acumulado": Extra("nfsp_acumulado_12_meses_total.csv", "NFS do setor público acumulado em 12 meses (total)", "% do PIB", 7870, 0.05, 0.03),
+    "nfsp_fluxo": Extra("nfsp_fluxo_mensal_total.csv", "NFS do setor público no mês (total)", "Milhões de R$", 7854, 0.05, 0.03),
+    "nfsp_fluxo_governo_federal": Extra("nfsp_acumulado_sem_desvalorização_12_meses_federal_e_banco.csv", "NFS do governo federal no mês", "% do PIB", 5750, 0.05, 0.03),
+    "juros_total": Extra("juros_total.csv", "Juros totais", "Milhares de R$", 7540, 0.05, 0.03),
 }
