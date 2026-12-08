@@ -674,6 +674,17 @@ class Dashboard:
             st.dataframe(tabela, hide_index=True, column_config=colunas)
             st.download_button("Baixar dados do período", tabela.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig"),
                                file_name=f"divida_{sel.tipo}_{sel.ano_ini}_{sel.ano_fim}.csv", mime="text/csv")
+        with st.expander("Histórico de atualizações"):
+            log = PASTA_DADOS / "atualizacoes.csv"
+            if log.exists():
+                historico = pd.read_csv(log).sort_values("instante_utc", ascending=False, kind="stable")
+                horario = pd.to_datetime(historico.pop("instante_utc"), utc=True)
+                historico.insert(0, "Data e hora (Brasília)", horario.dt.tz_convert("America/Sao_Paulo")
+                                .dt.strftime("%d/%m/%Y %H:%M:%S"))
+                st.dataframe(historico.rename(columns={"arquivo": "Arquivo", "acao": "Alteração"}),
+                             hide_index=True)
+            else:
+                st.caption("O primeiro registro aparecerá quando a coleta criar ou alterar um CSV de dados.")
         with st.expander("Cobertura das séries setoriais"):
             dados = self.analise.analisador.get_df_limpo()
             cobertura = dados.groupby(["tipo", "categoria"])["data"].agg(["min", "max", "nunique"]).reset_index()

@@ -48,6 +48,8 @@ O [workflow de atualização](.github/workflows/series.yml) está configurado pa
 
 A Visão geral mostra a competência comum das séries setoriais e a competência do último boletim. A rotina busca os PDFs seguintes em ordem. Se o documento previsto para o mês corrente ainda retornar 404, a coleta mantém a última nota disponível. Um formato de nota não reconhecido interrompe a publicação para revisão. Após a coleta, o workflow abre o painel e confere a competência mais recente antes do commit.
 
+Em **Dados e metodologia → Histórico de atualizações**, consulte a data e hora de Brasília, o caminho e a ação de cada CSV criado ou modificado pela coleta. O histórico é acumulado em `dados/atualizacoes.csv` a partir da primeira alteração. Uma coleta que apenas renova a data de consulta mantém o histórico anterior.
+
 Para atualizar uma cópia local, execute `python scripts/atualizar.py`. A rotina verifica a continuidade mensal das séries recebidas e reconcilia os componentes com o total antes de substituir os CSVs. O aplicativo lê os arquivos locais ao carregar os dados.
 
 ## Desenvolvimento e testes

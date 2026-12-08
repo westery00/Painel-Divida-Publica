@@ -5,7 +5,8 @@ from urllib.request import urlopen
 import csv
 import json
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
+from shutil import copyfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -68,11 +69,57 @@ def atualizar(carregar=baixar):
         (macro / "coleta.txt").write_text(date.today().isoformat())
         boletim = Path("boletins/mensal.csv")
         atualizar_boletins(PASTA_DADOS / boletim, destino / boletim)
-        for arquivo in destino.rglob("*"):
-            if arquivo.is_file():
-                alvo = PASTA_DADOS / arquivo.relative_to(destino)
-                alvo.parent.mkdir(exist_ok=True)
-                arquivo.replace(alvo)
+        publicar(destino, PASTA_DADOS)
+
+
+def publicar(preparados, dados):
+    """Preserva o histórico e registra somente arquivos de dados com novos bytes."""
+    mudancas = []
+    for arquivo in sorted(preparados.rglob("*")):
+        if arquivo.is_file():
+            caminho = arquivo.relative_to(preparados)
+            alvo = dados / caminho
+            if not alvo.exists() or arquivo.read_bytes() != alvo.read_bytes():
+                mudancas.append(caminho)
+
+    arquivos_csv = [c for c in mudancas if c.suffix == ".csv"]
+    if arquivos_csv:
+        instante = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        log = Path("atualizacoes.csv")
+        if (dados / log).exists():
+            copyfile(dados / log, preparados / log)
+        with (preparados / log).open("a", newline="", encoding="utf-8") as f:
+            escritor = csv.writer(f)
+            if f.tell() == 0:
+                escritor.writerow(["instante_utc", "arquivo", "acao"])
+            for caminho in arquivos_csv:
+                acao = "Atualizado" if (dados / caminho).exists() else "Criado"
+                escritor.writerow([instante, caminho.as_posix(), acao])
+        mudancas.append(log)
+
+    with TemporaryDirectory(dir=dados) as pasta_backup:
+        publicados = []
+        try:
+            for caminho in mudancas:
+                alvo = dados / caminho
+                alvo.parent.mkdir(exist_ok=True, parents=True)
+                backup = Path(pasta_backup) / caminho
+                if alvo.exists():
+                    backup.parent.mkdir(exist_ok=True, parents=True)
+                    copyfile(alvo, backup)
+                (preparados / caminho).replace(alvo)
+                publicados.append(caminho)
+        except OSError:
+            for caminho in reversed(publicados):
+                backup = Path(pasta_backup) / caminho
+                if backup.exists():
+                    backup.replace(dados / caminho)
+                else:
+                    (dados / caminho).unlink()
+            raise
+    print(f"Arquivos de dados alterados: {len(arquivos_csv)}")
+    for caminho in arquivos_csv:
+        print(f"  {caminho.as_posix()}")
 
 
 if __name__ == "__main__":
