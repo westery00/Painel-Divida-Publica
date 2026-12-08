@@ -6,6 +6,6 @@
   "postStartCommand": "nohup python -m streamlit run src/main.py --server.headless=true --server.address=0.0.0.0 --server.port=8501 >/tmp/painel-streamlit.log 2>&1 </dev/null &",
   "forwardPorts": [8501],
   "portsAttributes": {
-    "8501": { "label": "Painel da Dívida Pública", "onAutoForward": "openBrowser" }
+    "8501": { "label": "Painel da Dívida Pública", "onAutoForward": "openPreview" }
   }
 }
