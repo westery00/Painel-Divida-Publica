@@ -18,8 +18,9 @@ jobs:
           python-version: '3.12'
       - run: pip install pandas
       - run: python scripts/atualizar.py
+      - run: python scripts/exportar_html.py
       - run: |
-          git add dados
+          git add dados Painel-Divida-Publica.html
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Atualiza séries mensais do BCB"
             git push
