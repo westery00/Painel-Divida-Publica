@@ -24,6 +24,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 import streamlit as st
+import plotly.graph_objects as go
+from config import PASTA_DADOS
 
 import tema
 from analise_divida import COLUNAS, TOTAL, AnaliseDivida, Janela
@@ -120,7 +122,7 @@ class Cartao:
 
 
 class Dashboard:
-    ABAS = ["📊 Visão geral", "🧭 De onde vem", "🏛️ Qual setor contribui",
+    ABAS = ["📊 Visão geral", "🧭 De onde vem", "🏛️ Quem concentra a dívida",
             "📈 Por que aumentou", "🗂️ Dados e metodologia"]
 
     def __init__(self, analise: AnaliseDivida, visualizador: Visualizador):
@@ -315,7 +317,7 @@ class Dashboard:
             [ROTULOS_CURTOS[c] for c in rk["categoria"]], rk["valor"] * u.fator_nivel,
             [self._cor(sel, c) for c in rk["categoria"]],
             [formatar_percentual(p, 1) for p in rk["participacao"]], u.rotulo_nivel)
-        return Cartao("ranking", f"Ranking de contribuição · {formatar_mes(j.d1)}",
+        return Cartao("ranking", f"Quem concentra a dívida? · {formatar_mes(j.d1)}",
                       f"Barras em {u.rotulo_nivel}; rótulos mostram a participação no total", fig)
 
     def _c_participacao(self, sel: Selecao):
@@ -342,7 +344,7 @@ class Dashboard:
             cores.append(base if sel.destacada(categoria) else tema.esmaecer(base))
         fig = self.visualizador.cascata(c["rotulo"], c["valor"] * u.fator_nivel, c["medida"], textos,
                                         cores, u.rotulo_nivel)
-        return Cartao("cascata_aumento", "Quem puxou a variação",
+        return Cartao("cascata_aumento", "Quem mais alterou a dívida no período?",
                       f"Contribuição de cada setor · {j.texto}" + self._complemento(sel), fig)
 
     def _c_crescimento(self, sel: Selecao):
@@ -460,7 +462,36 @@ class Dashboard:
                              key=f"detalhar_{sel.foco}")
         self._linha([self._c_ranking(sel, detalhar), self._c_participacao(sel)])
 
+    def boletim_mensal(self, sel: Selecao):
+        if sel.em_foco:
+            return
+        dados = pd.read_csv(PASTA_DADOS / "boletins" / "mensal.csv")
+        anos = dados["competencia"].str[:4].astype(int)
+        recorte = dados[anos.between(sel.ano_ini, sel.ano_fim)].set_index("competencia")
+        if recorte.empty:
+            return
+        st.subheader("O que explica a variação mensal da DLSP?")
+        mes = st.selectbox("Competência do boletim fiscal do BCB", sorted(recorte.index, reverse=True))
+        linha = recorte.loc[mes]
+        fatores = linha[["juros", "primario", "cambio", "pib"]].astype(float)
+        outros = round(linha.final - linha.inicial - fatores.sum(), 2)
+        rotulos = ["Mês anterior", "Juros", "Primário", "Câmbio", "PIB nominal",
+                   "Outros e arredondamento", "Mês atual"]
+        valores = [linha.inicial, *fatores, outros, 0]
+        textos = [formatar_percentual(linha.inicial, 1),
+                  *[formatar_pp(v) for v in [*fatores, outros]], formatar_percentual(linha.final, 1)]
+        fig = go.Figure(go.Waterfall(x=rotulos, y=valores, text=textos, textposition="outside",
+                                     measure=["absolute", *(["relative"] * 5), "total"]))
+        fig.update_layout(yaxis_title="DLSP (% do PIB)", separators=",.")
+        st.plotly_chart(fig, key="fatores_bcb")
+        st.caption(f"DLSP: {textos[-1]} do PIB. Dívida bruta do governo geral: "
+                   f"{formatar_percentual(linha.dbgg, 1)} do PIB. Os indicadores têm abrangências diferentes.")
+        st.caption("Os fatores estão em pontos percentuais. O residual inclui efeitos não discriminados "
+                   "e arredondamento. O boletim tem cobertura própria, independente dos CSVs setoriais.")
+        st.markdown(f"[Consultar boletim do Banco Central]({linha.fonte})")
+
     def aba_aumento(self, sel: Selecao):
+        self.boletim_mensal(sel)
         t, j = sel.tipo, sel.janela
         pib = self.analise.crescimento_composto(j, sel.serie)
         c_pib = f"{formatar_percentual(pib['pib'], 1)} a.a." if pib else "n/d"
@@ -521,6 +552,16 @@ class Dashboard:
             formato = "%.2f" if sel.tipo == TIPO_PORCENTAGEM else "%.0f"
             colunas = {c: st.column_config.NumberColumn(c, format=formato) for c in tabela.columns if c != "Data"}
             st.dataframe(tabela, hide_index=True, column_config=colunas)
+            st.download_button("Baixar dados do período", tabela.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig"),
+                               file_name=f"divida_{sel.tipo}_{sel.ano_ini}_{sel.ano_fim}.csv", mime="text/csv")
+        with st.expander("Cobertura das séries setoriais"):
+            dados = self.analise.analisador.get_df_limpo()
+            cobertura = dados.groupby(["tipo", "categoria"])["data"].agg(["min", "max", "nunique"]).reset_index()
+            cobertura["tipo"] = cobertura["tipo"].map(ROTULOS_TIPO)
+            for coluna in ["min", "max"]:
+                cobertura[coluna] = cobertura[coluna].dt.strftime("%m/%Y")
+            cobertura.columns = ["Unidade", "Série", "Início", "Última competência", "Meses"]
+            st.dataframe(cobertura, hide_index=True)
         with st.expander("Metodologia: como ler este painel e de onde vêm os números"):
             self._texto(METODOLOGIA)
 

@@ -33,7 +33,7 @@ pip install -r requirements.txt
 streamlit run src/main.py
 ```
 
-Execute a partir da raiz do projeto. Para conferir os cálculos: `python tests/verificar_analise.py`.
+Execute a partir da raiz do projeto. Para conferir os cálculos: `python test/verificar_analise.py`.
 
 ## Estrutura
 
@@ -51,7 +51,7 @@ src/
   visualizador.py     Visualizador    cria os gráficos Plotly
   dashboard.py        Dashboard       monta as abas usando as classes acima
   main.py             ponto de entrada
-tests/
+test/
   verificar_analise.py   confere os números da análise com os CSVs reais
 .streamlit/config.toml   tema escuro nativo do Streamlit
 ```
@@ -99,6 +99,8 @@ contexto e não fazem parte dos CSVs.
 
 Para incluir um novo CSV, adicione-o em `SERIES` no arquivo `src/config.py`. O formato esperado é o dos
 arquivos atuais: separador `;`, colunas `data` e `valor`, datas `dd/mm/aaaa` e decimal com vírgula.
+
+O boletim mensal em `dados/boletins/mensal.csv` traz os principais fatores da DLSP e a DBGG de outubro de 2026, com link para a publicação. Os saldos são percentuais do PIB e as contribuições são mensais, em pontos percentuais. O saldo inicial usa a precisão de uma casa decimal do boletim. Para estender a cobertura, acrescente uma linha por competência, conferindo os valores na publicação correspondente.
 
 ## Dados que enriqueceriam o projeto
 

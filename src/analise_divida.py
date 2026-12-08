@@ -140,7 +140,7 @@ class AnaliseDivida:
     def _rotulos_de_ano(indice_datas: pd.DatetimeIndex, anos) -> list[str]:
         """'2026*' para o ano cujo último dado não é dezembro (ano em andamento)."""
         ultimo = indice_datas.to_series().groupby(indice_datas.year).max()
-        return [f"{a}*" if ultimo[a].month != 12 else str(a) for a in anos]
+        return [f"{a} até {formatar_mes(ultimo[a]).split(chr(47))[0]}" if ultimo[a].month != 12 else str(a) for a in anos]
 
     def evolucao(self, tipo: str, categorias: list[str], ano_ini: int, ano_fim: int) -> pd.DataFrame:
         """Série mensal das categorias escolhidas, em formato longo (data, categoria, valor)."""
@@ -228,7 +228,7 @@ class AnaliseDivida:
         anual = selecao.groupby(selecao.index.year).last()[[TOTAL] + COMPONENTES]
         rotulos = self._rotulos_de_ano(selecao.index, anual.index)
         nota = None
-        parcial = [r for r in rotulos if r.endswith("*")]
+        parcial = [r for r in rotulos if " até " in r]
         if parcial:
             nota = f"{parcial[-1]}: dado mais recente do ano ({formatar_mes(selecao.index.max())})."
         anual.index = rotulos
