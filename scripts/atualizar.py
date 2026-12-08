@@ -1,5 +1,6 @@
 """Atualiza a base mensal. Execute a partir de qualquer diretório."""
 from concurrent.futures import ThreadPoolExecutor
+from urllib.error import HTTPError
 from urllib.request import urlopen
 import csv
 import json
@@ -9,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pandas as pd
+from boletins import atualizar_boletins
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from config import PASTA_DADOS, SERIES, COMPONENTES, SERIE_PRINCIPAL
@@ -17,7 +19,14 @@ from series_sgs import MONETARIAS, PERCENTUAIS
 
 def baixar(codigo):
     url = f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json"
-    with urlopen(url, timeout=90) as resposta:
+    try:
+        resposta = urlopen(url, timeout=90)
+    except HTTPError as erro:
+        if erro.code != 304:
+            raise
+        # Uma resposta sem corpo não serve para validar a série completa.
+        resposta = urlopen(url + f"&dataFinal={date.today():%d/%m/%Y}", timeout=90)
+    with resposta:
         dados = pd.DataFrame(json.load(resposta))
     meses = pd.to_datetime(dados.data, format="%d/%m/%Y")
     serie = pd.Series(pd.to_numeric(dados.valor).values, index=meses).sort_index()
@@ -57,6 +66,8 @@ def atualizar(carregar=baixar):
         for codigo, nome in [(433, "ipca"), (13762, "dbgg"), (4616, "juros"), (4649, "primario")]:
             series[codigo].rename("valor").to_csv(macro / f"{nome}.csv", index_label="data")
         (macro / "coleta.txt").write_text(date.today().isoformat())
+        boletim = Path("boletins/mensal.csv")
+        atualizar_boletins(PASTA_DADOS / boletim, destino / boletim)
         for arquivo in destino.rglob("*"):
             if arquivo.is_file():
                 alvo = PASTA_DADOS / arquivo.relative_to(destino)

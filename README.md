@@ -42,9 +42,11 @@ Os gráficos têm eixos fixos. Para examinar um intervalo menor, ajuste os anos 
 | --- | --- | --- |
 | `dados/porcentagem/` e `dados/real/` | 10 séries em % do PIB e 9 em R$ milhões | Coleta automática pelo SGS |
 | `dados/macro/` | IPCA (433), DBGG (13762), juros nominais (4616), resultado primário (4649) e data de coleta | Mesma execução da coleta |
-| [Boletins mensais](dados/boletins/mensal.csv) | Saldos, contribuições divulgadas e link da publicação por competência | Inclusão manual a cada boletim |
+| [Boletins mensais](dados/boletins/mensal.csv) | Saldos, contribuições divulgadas e link da publicação por competência | Importação automática das notas mensais em PDF |
 
 O [workflow de atualização](.github/workflows/series.yml) está configurado para os dias **1, 8, 15 e 22 às 12h15 UTC (9h15 em Brasília)** na branch padrão. Para acompanhar a última coleta ou iniciá-la manualmente, abra [Actions → Atualizar séries do Banco Central](https://github.com/westery00/Painel-Divida-Publica/actions/workflows/series.yml). O horário indica a coleta programada. A competência exibida depende da publicação dos dados pelo BCB.
+
+A Visão geral mostra a competência comum das séries setoriais e a competência do último boletim. A rotina busca os PDFs seguintes em ordem. Se o documento previsto para o mês corrente ainda retornar 404, a coleta mantém a última nota disponível. Um formato de nota não reconhecido interrompe a publicação para revisão. Após a coleta, o workflow abre o painel e confere a competência mais recente antes do commit.
 
 Para atualizar uma cópia local, execute `python scripts/atualizar.py`. A rotina verifica a continuidade mensal das séries recebidas e reconcilia os componentes com o total antes de substituir os CSVs. O aplicativo lê os arquivos locais ao carregar os dados.
 
@@ -57,6 +59,7 @@ Na raiz do projeto, com as dependências instaladas:
 ```bash
 python test/verificar_analise.py
 python test/verificar_visual.py
+python test/verificar_mes_recente.py
 ```
 
 O primeiro teste verifica identidades contábeis e valores de referência no recorte histórico até setembro de 2026. O segundo abre o aplicativo em ambiente de teste e verifica as cinco abas, os eixos dos gráficos e a troca de frequência dos fatores.

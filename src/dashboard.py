@@ -390,6 +390,10 @@ class Dashboard:
 
     # ===================================================================== abas
     def aba_visao_geral(self, sel: Selecao):
+        competencias = pd.read_csv(PASTA_DADOS / "boletins" / "mensal.csv")["competencia"]
+        ultimo = formatar_mes(pd.Timestamp(competencias.max())) if not competencias.empty else "sem dados"
+        st.caption(f"Séries setoriais (SGS) até {formatar_mes(self.analise.ultima_data())} · "
+                   f"Boletim fiscal até {ultimo}")
         t, j, u = sel.tipo, sel.janela, sel.unidade
         respostas = self.analise.respostas(t, j, sel.foco)
         variacao = self.analise.kpis_foco(t, sel.serie, j)["variacao"]
