@@ -25,6 +25,8 @@ from dataclasses import dataclass
 import pandas as pd
 import streamlit as st
 import plotly.graph_objects as go
+from fatores import decompor
+from series_sgs import PERCENTUAIS, MONETARIAS
 from config import PASTA_DADOS
 
 import tema
@@ -390,6 +392,16 @@ class Dashboard:
         t, j, u = sel.tipo, sel.janela, sel.unidade
         respostas = self.analise.respostas(t, j, sel.foco)
         variacao = self.analise.kpis_foco(t, sel.serie, j)["variacao"]
+        if not sel.em_foco:
+            fatores = self.fatores_periodo(sel)
+            if not fatores.empty and len(fatores) == j.meses:
+                contribuicoes = fatores.sum()
+                principal = contribuicoes.abs().idxmax()
+                respostas = [dict(pergunta="Saldo consolidado", destaque=formatar_medida(t, self.analise.completa(t).loc[j.d1, TOTAL]),
+                                  texto=formatar_mes(j.d1)),
+                             dict(pergunta="Variação no período", destaque=formatar_variacao(t, variacao), texto=j.texto),
+                             dict(pergunta="Maior fator da variação da DLSP/PIB", destaque=principal,
+                                  texto=f"{formatar_pp(contribuicoes[principal])} no período. Veja a aba de variação.")]
         cores = [tema.AZUL, tema.LARANJA, self._cor_variacao(variacao)]
         for coluna, r, cor in zip(st.columns(3), respostas, cores):
             coluna.markdown(tema.html_resposta(r["pergunta"], r["destaque"], r["texto"], cor),
@@ -462,6 +474,64 @@ class Dashboard:
                              key=f"detalhar_{sel.foco}")
         self._linha([self._c_ranking(sel, detalhar), self._c_participacao(sel)])
 
+    def fatores_periodo(self, sel: Selecao):
+        fluxos = [pd.read_csv(PASTA_DADOS / "macro" / f"{nome}.csv", index_col="data", parse_dates=True)["valor"]
+                  for nome in ("juros", "primario")]
+        fatores = decompor(self.analise.tabela("real")[TOTAL].dropna(),
+                           self.analise.tabela(TIPO_PORCENTAGEM)[TOTAL], *fluxos)
+        return fatores.loc[(fatores.index > sel.janela.d0) & (fatores.index <= sel.janela.d1)]
+
+    def comparacoes(self, sel: Selecao):
+        serie = self.analise.completa(sel.tipo)[sel.serie]
+        fim = sel.janela.d1
+        periodos = []
+        for ano in [fim.year - 1, fim.year]:
+            base = pd.Timestamp(ano - 1, 12, 1)
+            data = pd.Timestamp(ano, fim.month, 1)
+            if base in serie and data in serie:
+                periodos.append({"Período": f"{formatar_mes(base)} → {formatar_mes(data)}",
+                                 "Variação": formatar_variacao(sel.tipo, serie[data] - serie[base])})
+        if len(periodos) == 2:
+            st.subheader("Variação em períodos equivalentes")
+            st.dataframe(pd.DataFrame(periodos), hide_index=True)
+
+        pasta = PASTA_DADOS / "macro"
+        def recortar(tabela):
+            return tabela.loc[str(sel.ano_ini):str(sel.ano_fim)].dropna()
+
+        if not sel.em_foco:
+            janela = self.fatores_periodo(sel)
+            if not janela.empty:
+                st.subheader("Fatores da variação da DLSP no período")
+                st.bar_chart(janela, y_label="Contribuição mensal (p.p. do PIB)")
+                if len(janela) == sel.janela.meses:
+                    contribuicoes = janela.sum()
+                    principal = contribuicoes.abs().idxmax()
+                    st.write(f"Maior contribuição em magnitude no período: {principal} "
+                             f"({formatar_pp(contribuicoes[principal])}).")
+                st.caption("Estimativa com fluxos mensais do BCB (SGS 4616 e 4649) e PIB implícito. "
+                           "Outros ajustes reúne a parcela da mudança do estoque não explicada pelos fluxos, "
+                           "incluindo efeitos cambiais. As contribuições somam a mudança mensal da DLSP/PIB.")
+        if not sel.em_foco and (pasta / "dbgg.csv").exists():
+            bruta = pd.read_csv(pasta / "dbgg.csv", index_col="data", parse_dates=True)["valor"]
+            liquida = self.analise.tabela(TIPO_PORCENTAGEM)[TOTAL]
+            comparacao = recortar(pd.concat([bruta.rename("DBGG"), liquida.rename("DLSP")], axis=1))
+            if not comparacao.empty:
+                st.subheader("Dívida bruta do governo geral e dívida líquida do setor público")
+                st.line_chart(comparacao, y_label="% do PIB")
+                st.caption("As duas séries abrangem conjuntos diferentes de entidades públicas.")
+        if (pasta / "ipca.csv").exists():
+            ipca = pd.read_csv(pasta / "ipca.csv", index_col="data", parse_dates=True)["valor"]
+            indice = (1 + ipca / 100).cumprod()
+            nominal = self.analise.tabela("real")[sel.serie]
+            valores = recortar(pd.concat([nominal.rename("Nominal"), indice.rename("Índice")], axis=1))
+            if not valores.empty:
+                referencia = formatar_mes(valores.index[-1])
+                valores[f"A preços de {referencia}"] = valores.Nominal * valores["Índice"].iloc[-1] / valores["Índice"]
+                st.subheader(f"Dívida nominal e corrigida pelo IPCA · {sel.serie}")
+                st.line_chart(valores.drop(columns="Índice") / 1e6, y_label="R$ trilhões")
+                st.caption(f"Todos os saldos corrigidos usam o poder de compra de {referencia}.")
+
     def boletim_mensal(self, sel: Selecao):
         if sel.em_foco:
             return
@@ -473,15 +543,17 @@ class Dashboard:
         st.subheader("O que explica a variação mensal da DLSP?")
         mes = st.selectbox("Competência do boletim fiscal do BCB", sorted(recorte.index, reverse=True))
         linha = recorte.loc[mes]
-        fatores = linha[["juros", "primario", "cambio", "pib"]].astype(float)
+        nomes = {"juros": "Juros", "primario": "Primário", "cambio": "Câmbio", "pib": "PIB nominal",
+                 "externa": "Outros ajustes externos"}
+        fatores = linha[list(nomes)].dropna().astype(float)
         outros = round(linha.final - linha.inicial - fatores.sum(), 2)
-        rotulos = ["Mês anterior", "Juros", "Primário", "Câmbio", "PIB nominal",
+        rotulos = ["Mês anterior", *[nomes[c] for c in fatores.index],
                    "Outros e arredondamento", "Mês atual"]
         valores = [linha.inicial, *fatores, outros, 0]
         textos = [formatar_percentual(linha.inicial, 1),
                   *[formatar_pp(v) for v in [*fatores, outros]], formatar_percentual(linha.final, 1)]
         fig = go.Figure(go.Waterfall(x=rotulos, y=valores, text=textos, textposition="outside",
-                                     measure=["absolute", *(["relative"] * 5), "total"]))
+                                     measure=["absolute", *(["relative"] * (len(fatores) + 1)), "total"]))
         fig.update_layout(yaxis_title="DLSP (% do PIB)", separators=",.")
         st.plotly_chart(fig, key="fatores_bcb")
         st.caption(f"DLSP: {textos[-1]} do PIB. Dívida bruta do governo geral: "
@@ -492,6 +564,7 @@ class Dashboard:
 
     def aba_aumento(self, sel: Selecao):
         self.boletim_mensal(sel)
+        self.comparacoes(sel)
         t, j = sel.tipo, sel.janela
         pib = self.analise.crescimento_composto(j, sel.serie)
         c_pib = f"{formatar_percentual(pib['pib'], 1)} a.a." if pib else "n/d"
@@ -557,11 +630,18 @@ class Dashboard:
         with st.expander("Cobertura das séries setoriais"):
             dados = self.analise.analisador.get_df_limpo()
             cobertura = dados.groupby(["tipo", "categoria"])["data"].agg(["min", "max", "nunique"]).reset_index()
+            codigos = [ (PERCENTUAIS if tipo == TIPO_PORCENTAGEM else MONETARIAS)[nome]
+                        for tipo, nome in zip(cobertura.tipo, cobertura.categoria)]
             cobertura["tipo"] = cobertura["tipo"].map(ROTULOS_TIPO)
             for coluna in ["min", "max"]:
                 cobertura[coluna] = cobertura[coluna].dt.strftime("%m/%Y")
             cobertura.columns = ["Unidade", "Série", "Início", "Última competência", "Meses"]
-            st.dataframe(cobertura, hide_index=True)
+            cobertura["SGS"] = codigos
+            cobertura["Fonte"] = [f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{c}/dados?formato=json" for c in codigos]
+            st.dataframe(cobertura, hide_index=True, column_config={"Fonte": st.column_config.LinkColumn(display_text="BCB")})
+            coleta = PASTA_DADOS / "macro" / "coleta.txt"
+            if coleta.exists():
+                st.caption(f"Coleta SGS: {coleta.read_text().strip()}")
         with st.expander("Metodologia: como ler este painel e de onde vêm os números"):
             self._texto(METODOLOGIA)
 

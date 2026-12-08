@@ -100,15 +100,10 @@ contexto e não fazem parte dos CSVs.
 Para incluir um novo CSV, adicione-o em `SERIES` no arquivo `src/config.py`. O formato esperado é o dos
 arquivos atuais: separador `;`, colunas `data` e `valor`, datas `dd/mm/aaaa` e decimal com vírgula.
 
-O boletim mensal em `dados/boletins/mensal.csv` traz os principais fatores da DLSP e a DBGG de outubro de 2026, com link para a publicação. Os saldos são percentuais do PIB e as contribuições são mensais, em pontos percentuais. O saldo inicial usa a precisão de uma casa decimal do boletim. Para estender a cobertura, acrescente uma linha por competência, conferindo os valores na publicação correspondente.
+## Cobertura e atualização
 
-## Dados que enriqueceriam o projeto
+Execute `python scripts/atualizar.py` para baixar do SGS os saldos por setor, DBGG (13762), IPCA mensal (433), juros nominais (4616) e resultado primário (4649). A rotina verifica a continuidade mensal e reconcilia as partes com o consolidado antes de substituir os arquivos. O GitHub Actions também executa a coleta nos dias 1, 8, 15 e 22 na branch padrão. O painel funciona com os CSVs locais.
 
-Podem ser buscados no Portal de Dados Abertos do Banco Central (https://dadosabertos.bcb.gov.br):
+O gráfico histórico de fatores usa o PIB nominal implícito nos saldos da DLSP. Juros e resultado primário são divididos pelo PIB do mês. O efeito denominador aplica a mudança do inverso do PIB ao estoque do mês anterior. A parcela restante da variação do estoque inclui câmbio e outros ajustes. A cascata do boletim usa os fatores explicitamente destacados nas publicações mensais do BCB, com fonte por competência. Campos ausentes indicam fatores não discriminados.
 
-1. **Fatores condicionantes da dívida** (resultado primário, juros nominais, câmbio, efeito do PIB): responde
-   *por que* a dívida cresce em termos de fluxos, o que hoje só é possível mostrar por setor.
-2. **Dívida Bruta do Governo Geral (DBGG)**, a medida usada em comparações internacionais.
-3. **Composição da dívida federal** por indexador (Selic, prefixado, inflação, câmbio) e por detentor.
-4. **Dívida interna x externa.**
-5. **Taxa Selic e inflação (IPCA)**, para relacionar o custo da dívida ao seu crescimento.
+A comparação em reais constantes aplica o IPCA acumulado até o último mês comum do recorte. A comparação anual usa dezembro como base e o mesmo mês final nos dois anos. Na aba de dados, consulte as competências e os códigos SGS ou baixe o recorte em CSV.
