@@ -26,7 +26,13 @@ Na barra lateral, **Dado em foco** controla o painel inteiro:
 Gráficos que não fazem sentido para o setor escolhido simplesmente não aparecem (por exemplo, o crescimento
 percentual do Banco Central, cuja dívida é negativa); os vizinhos ocupam o espaço.
 
-## Como executar
+## Abrir sem digitar comandos
+
+**Pelo navegador:** [Abrir no GitHub Codespaces](https://codespaces.new/westery00/Painel-Divida-Publica). Entre na sua conta GitHub e crie o codespace. Na primeira abertura, aguarde a preparação do ambiente. Se o navegador não abrir o painel automaticamente, abra a aba **Ports / Portas** e clique no ícone de globo da porta **8501**. Ao terminar, pare o codespace pelo menu do GitHub.
+
+**No Windows:** baixe o projeto em **Code → Download ZIP**, extraia a pasta inteira e dê dois cliques em **Abrir-Painel.cmd**. O atalho usa Python 3 (recomendado: 3.12), prepara um ambiente próprio e abre o painel no navegador. Se precisar instalar o Python, o atalho abre a página de download. A primeira preparação requer internet. Nas próximas aberturas, os dados e as dependências ficam no computador. Feche a janela do painel para encerrar o servidor local.
+
+## Executar pelo terminal
 
 ```bash
 pip install -r requirements.txt
