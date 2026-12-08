@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "STREAMLIT_SERVER_SHOW_EMAIL_PROMPT=false"
 title Painel da Divida Publica
 pushd "%~dp0" || goto :erro
 if exist ".venv\Scripts\python.exe" goto :dependencias
