@@ -1,34 +1,8 @@
 # Painel da Dívida Pública Líquida
 
-Painel interativo (Python, Pandas, Plotly e Streamlit) que **destrincha a dívida pública líquida**
-por setor e responde a três perguntas:
-
-| Pergunta | Onde responde |
-|---|---|
-| **De onde vem a dívida?** | aba *De onde vem*: cascata da composição, rosca do grupo e evolução anual por setor |
-| **Qual setor mais contribui?** | aba *Qual setor contribui*: ranking, participação no total ao longo do tempo, quem ganhou/perdeu peso |
-| **Por que a dívida aumentou?** | aba *Por que aumentou*: cascata da variação por setor, dívida × PIB, variação em 12 meses e mapa de calor anual |
-
-A aba *Visão geral* resume as três respostas em texto calculado dos dados e a aba *Dados e metodologia* traz
-a tabela e a explicação dos conceitos.
-
-**Fonte dos dados:** Banco Central do Brasil (Portal de Dados Abertos, https://dadosabertos.bcb.gov.br).
-
-## Dado em foco
-
-Na barra lateral, **Dado em foco** controla o painel inteiro:
-
-- **Geral** usa todos os dados: o consolidado e todos os setores.
-- **Um setor** (Governo Federal, Governos Estaduais, Governos Municipais, Empresas Estatais ou Banco Central)
-  mostra só uma parte dos dados. Indicadores, textos e gráficos passam a falar dele: o setor aparece em
-  destaque e os demais ficam apagados.
-
-Gráficos que não fazem sentido para o setor escolhido simplesmente não aparecem (por exemplo, o crescimento
-percentual do Banco Central, cuja dívida é negativa); os vizinhos ocupam o espaço.
+Dashboard em Streamlit para explorar a dívida líquida do setor público brasileiro. Escolha um período, uma medida (R$ ou % do PIB) e um setor na barra lateral. Para investigar uma alta, comece em **Visão geral** e abra **Por que aumentou** para comparar a contribuição dos setores com os fatores fiscais do período.
 
 ## Abrir sem digitar comandos
-
-**Acesso direto recomendado:** baixe `Painel-Divida-Publica.html` (no GitHub, use **Download raw file**) e abra o arquivo salvo no navegador. Ele contém dados, seleção de período e setor, gráficos, tabela e exportação CSV. Funciona offline. A aplicação Streamlit completa continua disponível pelas opções abaixo.
 
 **Pelo navegador:** [Abrir no GitHub Codespaces](https://codespaces.new/westery00/Painel-Divida-Publica). Entre na sua conta GitHub e crie o codespace. Na primeira abertura, aguarde a preparação do ambiente. Se o navegador não abrir o painel automaticamente, abra a aba **Ports / Portas** e clique no ícone de globo da porta **8501**. Ao terminar, pare o codespace pelo menu do GitHub.
 
@@ -41,77 +15,55 @@ pip install -r requirements.txt
 streamlit run src/main.py
 ```
 
-Execute a partir da raiz do projeto. Para conferir os cálculos: `python test/verificar_analise.py`.
+Execute os comandos na raiz do projeto.
 
-## Estrutura
+## O que consultar
 
+| Aba | O que você encontra |
+| --- | --- |
+| Visão geral | Saldo, variação, destaques e evolução da série selecionada. |
+| De onde vem | Composição do saldo por setor em cascata, evolução anual e detalhamento dos grupos disponíveis. |
+| Quem concentra a dívida | Ranking, participação no consolidado e mudanças de participação. |
+| Por que aumentou | Contribuição por setor, crescimento da dívida e do PIB, variação em 12 meses, mapa de calor e comparação de períodos equivalentes. No foco Geral, também há fatores fiscais mensais ou anuais, boletins do BCB e comparação entre dívida bruta e líquida. A comparação pelo IPCA mostra os saldos a preços do último mês disponível no recorte. |
+| Dados e metodologia | Tabela do período, download em CSV, códigos SGS, cobertura e conceitos usados nos cálculos. |
+
+Os gráficos têm eixos fixos. Para examinar um intervalo menor, ajuste os anos na barra lateral. No histórico de fatores, selecione **Mensal** para investigar um mês ou **Anual** para somar as contribuições. O asterisco identifica anos com menos de 12 meses na seleção.
+
+## Como interpretar os números
+
+- **Composição.** O consolidado soma governo federal, estados, municípios, empresas estatais e Banco Central. Um saldo negativo reduz o total. Governo geral e subdivisões das estatais são agregados intermediários.
+- **Variação.** Uma passagem de 60% para 62% do PIB corresponde a uma alta de 2 pontos percentuais. A janela compara o último mês anterior ao primeiro ano selecionado com o último mês disponível do recorte. No início da série, o primeiro saldo disponível serve de base.
+- **Fatores históricos.** O painel estima as contribuições de juros, resultado primário e variação do PIB nominal. A parcela restante entra em “Outros ajustes, inclusive câmbio”. A cascata mensal usa os valores discriminados no boletim oficial de cada competência.
+- **Cobertura.** A comparação setorial usa meses comuns às séries nas duas medidas. A dívida bruta do governo geral (DBGG) e a dívida líquida do setor público (DLSP) têm abrangências institucionais diferentes. O gráfico compara as duas no intervalo em que ambas têm dados.
+
+## Origem e atualização dos arquivos
+
+| Arquivos | Conteúdo | Atualização |
+| --- | --- | --- |
+| `dados/porcentagem/` e `dados/real/` | 10 séries em % do PIB e 9 em R$ milhões | Coleta automática pelo SGS |
+| `dados/macro/` | IPCA (433), DBGG (13762), juros nominais (4616), resultado primário (4649) e data de coleta | Mesma execução da coleta |
+| [Boletins mensais](dados/boletins/mensal.csv) | Saldos, contribuições divulgadas e link da publicação por competência | Importação automática das notas mensais em PDF |
+
+O [workflow de atualização](.github/workflows/series.yml) está configurado para os dias **1, 8, 15 e 22 às 12h15 UTC (9h15 em Brasília)** na branch padrão. Para acompanhar a última coleta ou iniciá-la manualmente, abra [Actions → Atualizar séries do Banco Central](https://github.com/westery00/Painel-Divida-Publica/actions/workflows/series.yml). O horário indica a coleta programada. A competência exibida depende da publicação dos dados pelo BCB.
+
+A Visão geral mostra a competência comum das séries setoriais e a competência do último boletim. A rotina busca os PDFs seguintes em ordem. Se o documento previsto para o mês corrente ainda retornar 404, a coleta mantém a última nota disponível. Um formato de nota não reconhecido interrompe a publicação para revisão. Após a coleta, o workflow abre o painel e confere a competência mais recente antes do commit.
+
+Em **Dados e metodologia → Histórico de atualizações**, consulte a data e hora de Brasília, o caminho e a ação de cada CSV criado ou modificado pela coleta. O histórico é acumulado em `dados/atualizacoes.csv` a partir da primeira alteração. Uma coleta que apenas renova a data de consulta mantém o histórico anterior.
+
+Para atualizar uma cópia local, execute `python scripts/atualizar.py`. A rotina verifica a continuidade mensal das séries recebidas e reconcilia os componentes com o total antes de substituir os CSVs. O aplicativo lê os arquivos locais ao carregar os dados.
+
+## Desenvolvimento e testes
+
+A leitura dos arquivos começa em [fonte_dados.py](src/fonte_dados.py). Os cálculos setoriais ficam em [analise_divida.py](src/analise_divida.py), a decomposição fiscal em [fatores.py](src/fatores.py) e os códigos das séries em [series_sgs.py](src/series_sgs.py). A interface é montada em [dashboard.py](src/dashboard.py) e os gráficos em [visualizador.py](src/visualizador.py).
+
+Na raiz do projeto, com as dependências instaladas:
+
+```bash
+python test/verificar_analise.py
+python test/verificar_visual.py
+python test/verificar_mes_recente.py
 ```
-dados/
-  porcentagem/   10 séries mensais (CSV: data;valor), em % do PIB
-  real/           9 séries mensais (CSV: data;valor), em R$ milhões
-src/
-  config.py           caminhos, nome de cada série, unidades, estrutura da dívida, focos e eventos de contexto
-  fonte_dados.py      FonteDados      lê os CSVs e devolve um único DataFrame
-  analisador_dados.py AnalisadorDados limpeza e ferramentas gerais (filtros, agrupamentos, indicadores)
-  analise_divida.py   AnaliseDivida   responde às 3 perguntas, para o Geral e para cada setor
-  indicador.py        formatadores pt-BR (R$ 9,38 tri, +39,5 p.p.) e classes Indicador
-  tema.py             paleta, CSS e blocos de HTML (cartões, cabeçalho, legenda)
-  visualizador.py     Visualizador    cria os gráficos Plotly
-  dashboard.py        Dashboard       monta as abas usando as classes acima
-  main.py             ponto de entrada
-test/
-  verificar_analise.py   confere os números da análise com os CSVs reais
-.streamlit/config.toml   tema escuro nativo do Streamlit
-```
 
-```
-FonteDados ──► AnalisadorDados ──► AnaliseDivida ──► Dashboard ──► Visualizador (gráficos)
- (CSV → df)    (limpa, filtra)     (3 perguntas)      (abas)   └──► tema, indicador (visual e formatos)
-```
+O primeiro teste verifica identidades contábeis e valores de referência no recorte histórico até setembro de 2026. O segundo abre o aplicativo em ambiente de teste e verifica as cinco abas, os eixos dos gráficos e a troca de frequência dos fatores.
 
-## Conceitos usados
-
-- **Tabela larga (pivot).** Uma linha por mês e uma coluna por setor. Facilita somar setores, calcular
-  participações e diferenças entre datas.
-- **Período comum.** Só entram os meses em que todas as séries existem, nas duas medidas; assim as partes
-  fecham com o total e % do PIB e R$ falam do mesmo intervalo.
-- **Janela de análise.** A variação de "2014 a 2026" é medida de dez/2013 a set/2026 (fim de ano contra
-  fim de ano), a mesma lógica de "variação no ano".
-- **Cascata (waterfall) com barras flutuantes.** Cada barra começa onde a anterior terminou (`base` + altura).
-  Foi feita à mão, e não com `go.Waterfall`, para dar uma cor a cada barra e assim realçar o dado em foco.
-  É a escolha certa aqui porque o Banco Central tem dívida **negativa**, o que impede gráficos de fatias.
-- **PIB implícito.** PIB = dívida em R$ ÷ (dívida em % do PIB ÷ 100). Os valores obtidos (R$ 5,78 tri em
-  dez/2014, R$ 7,39 tri em dez/2019) coincidem com o PIB nominal divulgado, o que confirma as unidades.
-- **Crescimento composto (CAGR).** `(final ÷ inicial) ^ (12 ÷ meses) − 1`: a taxa anual constante que
-  leva do valor inicial ao final. Compara o ritmo da dívida com o do PIB nominal.
-- **Cartões que podem não existir.** Cada gráfico é montado por um método `_c_*` que devolve um `Cartao`
-  pronto ou `None` (quando não se aplica ao dado em foco). Uma única função (`_linha`) descarta os `None`
-  e reparte a largura entre os que sobraram.
-- **Template Method nos indicadores.** `Indicador.formatar_valor()` trata valores ausentes ("n/d") e delega
-  a formatação às subclasses (`IndicadorMonetario`, `IndicadorPercentual`).
-- **Visual por CSS.** Os cartões usam `st.container(key="card_...")`: o Streamlit transforma a `key` numa
-  classe CSS (`st-key-card_...`), estilizada em `tema.py`. Os blocos de HTML são escritos em uma linha e o
-  `$` é escapado, porque o Markdown do Streamlit trataria `$...$` como fórmula e linhas indentadas como código.
-  O CSS não troca a fonte dos elementos do Streamlit, pois os ícones dele (setas, etc.) são uma fonte
-  especial e mudar a fonte faz o nome do ícone aparecer como texto.
-- **Legenda da rosca em HTML.** Em vez de depender do posicionamento da legenda do Plotly, a legenda é
-  desenhada abaixo do gráfico, no cartão.
-- **Números em português.** `separators=",."` no layout do Plotly: decimal com vírgula e milhar com ponto.
-
-## Sobre os dados
-
-As séries se sobrepõem (diferença máxima de 0,02 p.p. nos dados): Setor Público Consolidado = Governo Federal
-+ Governos Estaduais + Governos Municipais + Empresas Estatais + Banco Central. Por isso totais e partes
-nunca são somados juntos. As faixas de eventos nos gráficos de linha (crise global, recessão, pandemia) são
-contexto e não fazem parte dos CSVs.
-
-Para incluir um novo CSV, adicione-o em `SERIES` no arquivo `src/config.py`. O formato esperado é o dos
-arquivos atuais: separador `;`, colunas `data` e `valor`, datas `dd/mm/aaaa` e decimal com vírgula.
-
-## Cobertura e atualização
-
-Execute `python scripts/atualizar.py` para baixar do SGS os saldos por setor, DBGG (13762), IPCA mensal (433), juros nominais (4616) e resultado primário (4649). A rotina verifica a continuidade mensal e reconcilia as partes com o consolidado antes de substituir os arquivos. O GitHub Actions também executa a coleta nos dias 1, 8, 15 e 22 na branch padrão. O painel funciona com os CSVs locais.
-
-O gráfico histórico de fatores usa o PIB nominal implícito nos saldos da DLSP. Juros e resultado primário são divididos pelo PIB do mês. O efeito denominador aplica a mudança do inverso do PIB ao estoque do mês anterior. A parcela restante da variação do estoque inclui câmbio e outros ajustes. A cascata do boletim usa os fatores explicitamente destacados nas publicações mensais do BCB, com fonte por competência. Campos ausentes indicam fatores não discriminados.
-
-A comparação em reais constantes aplica o IPCA acumulado até o último mês comum do recorte. A comparação anual usa dezembro como base e o mesmo mês final nos dois anos. Na aba de dados, consulte as competências e os códigos SGS ou baixe o recorte em CSV.
+Fonte primária: [Portal de Dados Abertos do Banco Central](https://dadosabertos.bcb.gov.br/).
