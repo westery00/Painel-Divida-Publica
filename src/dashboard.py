@@ -24,7 +24,6 @@ from dataclasses import dataclass
 
 import pandas as pd
 import streamlit as st
-import plotly.graph_objects as go
 from fatores import decompor
 from series_sgs import PERCENTUAIS, MONETARIAS
 from config import PASTA_DADOS
@@ -149,7 +148,8 @@ class Dashboard:
 
     @staticmethod
     def _grafico(fig, chave: str):
-        st.plotly_chart(fig, key=f"graf_{chave}", theme=None, config={"displayModeBar": False})
+        st.plotly_chart(fig, key=f"graf_{chave}", theme=None, config={"displayModeBar": False, "scrollZoom": False,
+                                                        "doubleClick": False})
 
     @staticmethod
     def _texto(markdown: str):
@@ -382,7 +382,8 @@ class Dashboard:
         casas = 1 if t == TIPO_PORCENTAGEM else 0
         textos = pd.DataFrame([[formatar_numero(v, casas, sinal=True) for v in linha] for linha in matriz.values],
                               index=matriz.index, columns=matriz.columns)
-        fig = self.visualizador.mapa_calor(matriz, textos, u.rotulo_delta, destaque=ROTULOS_CURTOS[sel.serie])
+        fig = self.visualizador.mapa_calor(matriz, textos, u.rotulo_delta, destaque=ROTULOS_CURTOS[sel.serie],
+                                             altura=max(270, 26 * len(matriz) + 55))
         return Cartao("mapa_calor", "Variação anual por setor",
                       f"Fim de ano contra fim de ano ({u.rotulo_delta}) · contorno branco: {ROTULOS_CURTOS[sel.serie]}"
                       if sel.em_foco else f"Fim de ano contra fim de ano ({u.rotulo_delta})", fig)
@@ -492,8 +493,9 @@ class Dashboard:
                 periodos.append({"Período": f"{formatar_mes(base)} → {formatar_mes(data)}",
                                  "Variação": formatar_variacao(sel.tipo, serie[data] - serie[base])})
         if len(periodos) == 2:
-            st.subheader("Variação em períodos equivalentes")
-            st.dataframe(pd.DataFrame(periodos), hide_index=True)
+            with self._cartao("equivalentes"):
+                self._titulo("Variação em períodos equivalentes", "Mesmo mês de referência em dois anos consecutivos")
+                st.dataframe(pd.DataFrame(periodos), hide_index=True)
 
         pasta = PASTA_DADOS / "macro"
         def recortar(tabela):
@@ -502,24 +504,45 @@ class Dashboard:
         if not sel.em_foco:
             janela = self.fatores_periodo(sel)
             if not janela.empty:
-                st.subheader("Fatores da variação da DLSP no período")
-                st.bar_chart(janela, y_label="Contribuição mensal (p.p. do PIB)")
-                if len(janela) == sel.janela.meses:
-                    contribuicoes = janela.sum()
-                    principal = contribuicoes.abs().idxmax()
-                    st.write(f"Maior contribuição em magnitude no período: {principal} "
-                             f"({formatar_pp(contribuicoes[principal])}).")
-                st.caption("Estimativa com fluxos mensais do BCB (SGS 4616 e 4649) e PIB implícito. "
-                           "Outros ajustes reúne a parcela da mudança do estoque não explicada pelos fluxos, "
-                           "incluindo efeitos cambiais. As contribuições somam a mudança mensal da DLSP/PIB.")
+                with self._cartao("fatores_historicos"):
+                    self._titulo("Fatores da variação da DLSP no período",
+                                 "Contribuição em pontos percentuais do PIB · estimativa com fluxos do BCB")
+                    frequencia = st.radio("Frequência", ["Anual", "Mensal"],
+                                          index=0 if len(janela) > 36 else 1,
+                                          horizontal=True, key="frequencia_fatores")
+                    if frequencia == "Anual":
+                        exibicao = janela.groupby(janela.index.year).sum()
+                        exibicao.index = [str(ano) + ("*" if (janela.index.year == ano).sum() < 12 else "")
+                                          for ano in exibicao.index]
+                    else:
+                        exibicao = janela.copy()
+                        exibicao.index = [formatar_mes(d) for d in exibicao.index]
+                    cores = {"Juros nominais": tema.AZUL, "Resultado primário": tema.CIANO,
+                             "Variação do PIB nominal": tema.ROXO,
+                             "Outros ajustes, inclusive câmbio": tema.LARANJA}
+                    fig = self.visualizador.barras_empilhadas(exibicao, cores, rotulo_y="p.p. do PIB", altura=340)
+                    fig.update_xaxes(nticks=9, tickangle=0)
+                    fig.update_yaxes(zeroline=True, zerolinecolor=tema.TEXTO_SUAVE)
+                    self._grafico(fig, "fatores_historicos")
+                    if frequencia == "Anual":
+                        st.caption("* Ano com menos de 12 meses disponíveis na seleção; valores somam os meses disponíveis.")
+                    if len(janela) == sel.janela.meses:
+                        contribuicoes = janela.sum()
+                        principal = contribuicoes.abs().idxmax()
+                        self._texto(f"**Maior contribuição em magnitude:** {principal} ({formatar_pp(contribuicoes[principal])}).")
+                    else:
+                        st.caption("Cobertura parcial do período selecionado: exibidos apenas meses com todos os fatores.")
+                    st.caption("SGS 4616 e 4649 e PIB implícito. Outros ajustes incluem efeitos cambiais. "
+                               "As contribuições somam a mudança mensal da DLSP/PIB.")
         if not sel.em_foco and (pasta / "dbgg.csv").exists():
             bruta = pd.read_csv(pasta / "dbgg.csv", index_col="data", parse_dates=True)["valor"]
             liquida = self.analise.tabela(TIPO_PORCENTAGEM)[TOTAL]
             comparacao = recortar(pd.concat([bruta.rename("DBGG"), liquida.rename("DLSP")], axis=1))
             if not comparacao.empty:
-                st.subheader("Dívida bruta do governo geral e dívida líquida do setor público")
-                st.line_chart(comparacao, y_label="% do PIB")
-                st.caption("As duas séries abrangem conjuntos diferentes de entidades públicas.")
+                self._linha([self._c_comparacao(
+                    comparacao, "bruta_liquida", "Dívida bruta × dívida líquida",
+                    "DBGG e DLSP · período em comum", "% do PIB",
+                    "As duas séries abrangem conjuntos diferentes de entidades públicas.")])
         if (pasta / "ipca.csv").exists():
             ipca = pd.read_csv(pasta / "ipca.csv", index_col="data", parse_dates=True)["valor"]
             indice = (1 + ipca / 100).cumprod()
@@ -528,9 +551,18 @@ class Dashboard:
             if not valores.empty:
                 referencia = formatar_mes(valores.index[-1])
                 valores[f"A preços de {referencia}"] = valores.Nominal * valores["Índice"].iloc[-1] / valores["Índice"]
-                st.subheader(f"Dívida nominal e corrigida pelo IPCA · {sel.serie}")
-                st.line_chart(valores.drop(columns="Índice") / 1e6, y_label="R$ trilhões")
-                st.caption(f"Todos os saldos corrigidos usam o poder de compra de {referencia}.")
+                self._linha([self._c_comparacao(
+                    valores.drop(columns="Índice") / 1e6, "nominal_ipca",
+                    "Dívida nominal × corrigida pelo IPCA", sel.serie, "R$ trilhões",
+                    f"Todos os saldos corrigidos usam o poder de compra de {referencia}.")])
+
+    def _c_comparacao(self, dados, nome, titulo, subtitulo, unidade, nota):
+        longo = dados.rename_axis("data").reset_index().melt("data", var_name="serie", value_name="valor")
+        cores = dict(zip(dados.columns, [tema.AZUL, tema.CIANO]))
+        fig = self.visualizador.plotar_grafico(longo, "data", "valor", cor="serie",
+                                              rotulo_y=unidade, cores=cores, altura=310)
+        fig.update_xaxes(nticks=9)
+        return Cartao(nome, titulo, subtitulo, fig, nota=nota)
 
     def boletim_mensal(self, sel: Selecao):
         if sel.em_foco:
@@ -540,31 +572,39 @@ class Dashboard:
         recorte = dados[anos.between(sel.ano_ini, sel.ano_fim)].set_index("competencia")
         if recorte.empty:
             return
-        st.subheader("O que explica a variação mensal da DLSP?")
-        mes = st.selectbox("Competência do boletim fiscal do BCB", sorted(recorte.index, reverse=True))
-        linha = recorte.loc[mes]
-        nomes = {"juros": "Juros", "primario": "Primário", "cambio": "Câmbio", "pib": "PIB nominal",
-                 "externa": "Outros ajustes externos"}
-        fatores = linha[list(nomes)].dropna().astype(float)
-        outros = round(linha.final - linha.inicial - fatores.sum(), 2)
-        rotulos = ["Mês anterior", *[nomes[c] for c in fatores.index],
-                   "Outros e arredondamento", "Mês atual"]
-        valores = [linha.inicial, *fatores, outros, 0]
-        textos = [formatar_percentual(linha.inicial, 1),
-                  *[formatar_pp(v) for v in [*fatores, outros]], formatar_percentual(linha.final, 1)]
-        fig = go.Figure(go.Waterfall(x=rotulos, y=valores, text=textos, textposition="outside",
-                                     measure=["absolute", *(["relative"] * (len(fatores) + 1)), "total"]))
-        fig.update_layout(yaxis_title="DLSP (% do PIB)", separators=",.")
-        st.plotly_chart(fig, key="fatores_bcb")
-        st.caption(f"DLSP: {textos[-1]} do PIB. Dívida bruta do governo geral: "
-                   f"{formatar_percentual(linha.dbgg, 1)} do PIB. Os indicadores têm abrangências diferentes.")
-        st.caption("Os fatores estão em pontos percentuais. O residual inclui efeitos não discriminados "
-                   "e arredondamento. O boletim tem cobertura própria, independente dos CSVs setoriais.")
-        st.markdown(f"[Consultar boletim do Banco Central]({linha.fonte})")
+        with self._cartao("boletim_mensal"):
+            self._titulo("O que explica a variação mensal da DLSP?",
+                         "Boletim fiscal do Banco Central · aumentos e reduções em p.p. do PIB")
+            mes = st.selectbox("Competência do boletim fiscal do BCB", sorted(recorte.index, reverse=True),
+                               format_func=lambda m: formatar_mes(pd.Timestamp(m + "-01")))
+            linha = recorte.loc[mes]
+            nomes = {"juros": "Juros", "primario": "Primário", "cambio": "Câmbio", "pib": "PIB nominal",
+                     "externa": "Ajustes externos"}
+            fatores = linha[list(nomes)].dropna().astype(float)
+            outros = round(linha.final - linha.inicial - fatores.sum(), 2)
+            nomes_fatores = [*[nomes[c] for c in fatores.index], "Outros"]
+            variacoes = [*fatores, outros]
+            rotulos = ["Mês anterior", *nomes_fatores, "Mês atual"]
+            textos = [formatar_percentual(linha.inicial, 1),
+                      *[formatar_pp(v) for v in variacoes], formatar_percentual(linha.final, 1)]
+            fig = self.visualizador.cascata(
+                rotulos, [linha.inicial, *variacoes, 0],
+                ["absolute", *(["relative"] * len(variacoes)), "total"], textos,
+                [tema.AZUL, *[self._cor_variacao(v) for v in variacoes], tema.LARANJA],
+                "% do PIB", altura=310)
+            self._grafico(fig, "fatores_bcb")
+            st.markdown(tema.html_legenda([("Alta", tema.VERMELHO), ("Queda", tema.VERDE),
+                                           ("Saldo final", tema.LARANJA)]), unsafe_allow_html=True)
+            with st.expander("Detalhar contribuições em pontos percentuais"):
+                st.dataframe(pd.DataFrame({"Fator": nomes_fatores,
+                                           "Contribuição": [formatar_pp(v) for v in variacoes]}), hide_index=True)
+            st.caption(f"DLSP: {textos[-1]} do PIB. Dívida bruta do governo geral: "
+                       f"{formatar_percentual(linha.dbgg, 1)} do PIB. Os indicadores têm abrangências diferentes.")
+            st.caption("Outros inclui efeitos não discriminados e arredondamento. "
+                       "O boletim tem cobertura própria, independente dos CSVs setoriais.")
+            st.markdown(f"[Consultar boletim do Banco Central]({linha.fonte})")
 
     def aba_aumento(self, sel: Selecao):
-        self.boletim_mensal(sel)
-        self.comparacoes(sel)
         t, j = sel.tipo, sel.janela
         pib = self.analise.crescimento_composto(j, sel.serie)
         c_pib = f"{formatar_percentual(pib['pib'], 1)} a.a." if pib else "n/d"
@@ -604,8 +644,11 @@ class Dashboard:
             coluna.markdown(html, unsafe_allow_html=True)
         st.write("")
 
-        self._linha([self._c_cascata_aumento(sel), self._c_crescimento(sel)])
-        self._linha([self._c_variacao_12m(sel), self._c_mapa_calor(sel)])
+        self._linha([self._c_cascata_aumento(sel)])
+        self._linha([self._c_crescimento(sel), self._c_variacao_12m(sel)])
+        self._linha([self._c_mapa_calor(sel)])
+        self.boletim_mensal(sel)
+        self.comparacoes(sel)
 
     @staticmethod
     def _motivo_sem_cagr(sel: Selecao) -> str:

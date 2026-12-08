@@ -17,6 +17,9 @@ nav{display:flex;gap:6px;overflow-x:auto;margin:4px 0 16px;padding:3px;scrollbar
 .metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}.metric-grid article{padding:17px 18px;border-left:4px solid #aec9c1;min-width:0}.metric-grid article:first-child{background:#11473f;color:white;border-color:#11473f;border-left-color:#85d5b2}.metric-grid article:first-child .metric-label,.metric-grid article:first-child small{color:#cce4d8}.metric-grid strong{display:block;font-size:clamp(20px,2.6vw,34px);font-weight:650;letter-spacing:-.045em;overflow-wrap:anywhere}.metric-grid small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .panel[hidden]{display:none}.chart-area{overflow-x:auto;margin-top:12px}.chart-area svg{display:block;width:100%;height:auto;min-width:520px}.chart-area.wide svg{min-width:680px}.chart-legend{display:flex;gap:10px 17px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:12px}.swatch{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}.analysis-list{margin:10px 0 0;padding-left:19px}.analysis-list li+li{margin-top:6px}.toggle{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px}.checks{display:flex;gap:5px 15px;flex-wrap:wrap;margin:10px 0}.checks label{display:flex;align-items:center;gap:5px}input[type=checkbox]{accent-color:#006f65}.heat td{text-align:center;font-size:12px;white-space:nowrap}.heat td:first-child{text-align:left}.heat td.focus{outline:2px solid #3b6259;outline-offset:-2px}.data-scroll{max-height:500px;overflow:auto}.data-scroll th{position:sticky;top:0;white-space:nowrap}.data-scroll td{white-space:nowrap}.note{font-size:12px;color:var(--muted);margin:7px 0}.selection-note{margin:-7px 0 13px;color:var(--muted);font-size:12px}.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}.split>section{min-width:0}.donut{display:flex;gap:22px;align-items:center;flex-wrap:wrap}.ring{width:142px;height:142px;flex:none;border-radius:50%;display:grid;place-items:center}.ring:after{content:"";width:82px;height:82px;border-radius:50%;background:white}.positive{color:#a23e32}.negative{color:#006f65}a{color:#006f65}.subhead{color:var(--muted);font-size:13px;margin:6px 0}
 @media(max-width:760px){.metric-grid{grid-template-columns:1fr 1fr}.metric-grid article{padding:14px 12px}.split{grid-template-columns:1fr;gap:0}.chart-area svg{min-width:480px}.chart-area.wide svg{min-width:640px}}
+.chart-subtitle{font-size:17px;margin-top:24px}.compact-filter{display:block;max-width:290px;margin:12px 0}.variacao-split:has(>section[hidden]){grid-template-columns:1fr}.variacao-split .chart-area svg{min-width:0}
+#variacao section{padding:18px 20px}#variacao h2{font-size:18px;letter-spacing:-.02em}#variacao .chart-area{margin-top:8px}
+@media(max-width:760px){#variacao section{padding:15px}.variacao-split .chart-area svg{min-width:480px}}
 </style>
 <header><h1>Dívida pública líquida</h1><p id="periodo">Carregando as séries mensais…</p></header>
 <main hidden id="app">
@@ -40,12 +43,12 @@ nav{display:flex;gap:6px;overflow-x:auto;margin:4px 0 16px;padding:3px;scrollbar
 <div role="tabpanel" aria-labelledby="tab-variacao" class="panel" id="variacao" hidden>
 <div class="metric-grid" id="kpis-variacao"></div>
 <section><h2>Quem mais alterou a dívida no período?</h2><div id="cascata"></div></section>
-<section><h2>Variação em 12 meses</h2><div id="variacao12"></div></section>
-<section id="crescimento-card"><h2>Crescimento da dívida × PIB nominal em 12 meses</h2><div id="crescimento"></div></section>
+<div class="split variacao-split"><section><h2>Variação em 12 meses</h2><p>Vermelho: alta · Verde: queda</p><div id="variacao12"></div></section>
+<section id="crescimento-card"><h2>Crescimento da dívida × PIB nominal em 12 meses</h2><div id="crescimento"></div></section></div>
 <section><h2>Mapa de calor · variação anual por setor</h2><p class="note">Fim do ano anterior até o último mês disponível dentro da seleção. Verde indica queda e vermelho indica alta.</p><div class="scroll" id="calor"></div></section>
 <section><h2>Variações em períodos equivalentes</h2><div id="equivalente"></div></section>
-<section id="fatores-card"><h2>Fatores da variação da DLSP consolidada</h2><p>Contribuições calculadas entre os dois saldos selecionados, em pontos percentuais do PIB.</p><div id="fatores"></div><h2 style="margin-top:24px">Contribuições mensais</h2><div id="fatores-mensais"></div><p class="note">Juros e primário (SGS 4616 e 4649), PIB implícito e outros ajustes, inclusive câmbio.</p></section>
-<section id="boletim-card"><h2>O que explica a variação mensal segundo o BCB?</h2><label>Competência do boletim<select id="boletim"></select></label><div id="boletim-grafico"></div><p class="note" id="boletim-fonte"></p></section>
+<section id="fatores-card"><h2>Fatores da variação da DLSP consolidada</h2><p>Contribuições calculadas entre os dois saldos selecionados, em pontos percentuais do PIB.</p><div id="fatores"></div><h2 class="chart-subtitle">Evolução dos fatores</h2><label class="compact-filter">Frequência<select id="frequencia-fatores"><option value="anual">Anual</option><option value="mensal">Mensal</option></select></label><div id="fatores-mensais"></div><p class="note" id="fatores-nota"></p><p class="note">Juros e primário (SGS 4616 e 4649), PIB implícito e outros ajustes, inclusive câmbio.</p></section>
+<section id="boletim-card"><h2>O que explica a variação mensal segundo o BCB?</h2><label class="compact-filter">Competência do boletim<select id="boletim"></select></label><div id="boletim-grafico"></div><details><summary>Detalhar contribuições</summary><div id="boletim-detalhes"></div></details><p class="note" id="boletim-fonte"></p></section>
 <section id="bruta-card"><h2>Dívida bruta × dívida líquida</h2><div id="bruta"></div><p class="note">DBGG e DLSP têm diferentes abrangências institucionais.</p></section>
 <section><h2>Dívida nominal × corrigida pelo IPCA</h2><div id="inflacao"></div><p class="note" id="referencia-ipca"></p></section>
 </div>
@@ -86,6 +89,11 @@ function checks(){
 }
 checks();
 function line(id,labels,series,un,{context=false,bars=false,stack=false}={}){
+ // Remover apenas extremidades sem observações: não criar espaço fora da cobertura.
+ let first=labels.findIndex((_,i)=>series.some(s=>finite(s.v[i])));
+ let last=labels.findLastIndex((_,i)=>series.some(s=>finite(s.v[i])));
+ if(first>=0){labels=labels.slice(first,last+1);series=series.map(s=>({...s,v:s.v.slice(first,last+1)}))}
+
  const nums=series.flatMap(s=>s.v).filter(finite);
  if(!nums.length){$(id).textContent=empty;return}
  let lo=Math.min(...nums),hi=Math.max(...nums);
@@ -111,7 +119,7 @@ function waterfall(id,steps,un){
  const nums=vals.flatMap(s=>[s.start,s.end]),lo=Math.min(0,...nums),hi=Math.max(0,...nums),range=hi-lo||1,W=820,L=62,R=806,T=22,B=210,step=(R-L)/vals.length,y=v=>B-(v-lo)/(range*1.18)*(B-T);
  let svg='<svg viewBox="0 0 820 265" role="img" aria-label="Cascata">';
  for(let i=0;i<=4;i++){const v=lo+range*i/4;svg+='<path d="M'+L+' '+y(v)+'H'+R+'" stroke="#e1e9e6"/><text x="54" y="'+(y(v)+4)+'" text-anchor="end">'+fmt(v,1)+'</text>'}
- vals.forEach((s,i)=>{const x=L+step*i+step*.18,w=step*.64,top=Math.min(y(s.start),y(s.end)),bottom=Math.max(y(s.start),y(s.end)),fill=s.total?"#254f77":s.cor||(s.v>=0?"#ad4d40":"#006f65");svg+='<rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+Math.max(.8,bottom-top)+'" fill="'+fill+'" rx="2"><title>'+s.nome+': '+fmt(s.v)+' '+un+'</title></rect><text x="'+(x+w/2)+'" y="'+(top-5)+'" text-anchor="middle">'+(s.total?fmt(s.v,1):sinal(s.v,1))+'</text><text x="'+(x+w/2)+'" y="235" text-anchor="middle" font-size="11">'+s.nome+'</text>';if(i<vals.length-1)svg+='<path d="M'+(x+w)+' '+y(s.end)+'h'+(step-w)+'" stroke="#829b96" stroke-dasharray="3 3"/>'});
+ vals.forEach((s,i)=>{const x=L+step*i+step*.18,w=step*.64,top=Math.min(y(s.start),y(s.end)),bottom=Math.max(y(s.start),y(s.end)),fill=s.total?(i===vals.length-1?"#a86020":"#254f77"):s.cor||(s.v>=0?"#ad4d40":"#006f65");svg+='<rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+Math.max(.8,bottom-top)+'" fill="'+fill+'" rx="2"><title>'+s.nome+': '+fmt(s.v)+' '+un+'</title></rect><text x="'+(x+w/2)+'" y="'+(top-5)+'" text-anchor="middle">'+(s.total?fmt(s.v,1):sinal(s.v,1))+'</text><text x="'+(x+w/2)+'" y="235" text-anchor="middle" font-size="11">'+s.nome+'</text>';if(i<vals.length-1)svg+='<path d="M'+(x+w)+' '+y(s.end)+'h'+(step-w)+'" stroke="#829b96" stroke-dasharray="3 3"/>'});
  $(id).innerHTML='<div class="chart-area wide">'+svg+'</svg></div><p class="note">'+un+'</p>';
 }
 function rank(id,items,un){
@@ -184,13 +192,19 @@ function atualizar(){
  $("equivalente").innerHTML=equiv.length===2?table(["Período","Variação"],equiv):empty;
  $("fatores-card").hidden=s!==total;
  if(factorOK){waterfall("fatores",[{nome:"Inicial",v:val(a,"p:"+total),total:true},...sums.map((k,i)=>({nome:["Juros","Primário","PIB","Ajustes"][i],v:k.v})),{nome:"Final",v:val(b,"p:"+total),total:true}], "p.p. do PIB");$("fatores").insertAdjacentHTML("beforeend",table(["Fator","Contribuição (p.p.)"],sums.map(k=>[k.nome,sinal(k.v)])))}else $("fatores").textContent=empty;
- line("fatores-mensais",labels.slice(1),fatKeys.map((k,i)=>({nome:fatNome(k),cor:paleta[i],v:indices.slice(1).map(j=>val(j,k))})),"p.p. do PIB",{stack:true});
+ const fatorMeses=indices.slice(1).filter(j=>fatKeys.every(k=>finite(val(j,k))));
+ const anual=$("frequencia-fatores").value==="anual", agrupados=new Map();
+ for(const j of fatorMeses){const chave=anual?index[j].slice(0,4):index[j];if(!agrupados.has(chave))agrupados.set(chave,[]);agrupados.get(chave).push(j)}
+ const fatLabels=[...agrupados].map(([k,js])=>k+(anual&&js.length<12?"*":""));
+ line("fatores-mensais",fatLabels,fatKeys.map((k,i)=>({nome:fatNome(k),cor:paleta[i],v:[...agrupados.values()].map(js=>js.reduce((a,j)=>a+val(j,k),0))})),"p.p. do PIB",{stack:true});
+ $("fatores-nota").textContent=(anual?"* Ano com menos de 12 meses disponíveis. ":"")+(fatorMeses.length<indices.length-1?"Cobertura parcial: apenas meses com todos os fatores.":"");
  const boletimList=boletins.filter(x=>x.competencia>=index[a]&&x.competencia<=index[b]);$("boletim-card").hidden=s!==total||!boletimList.length;
  if(boletimList.length){const old=$("boletim").value;$("boletim").replaceChildren();boletimList.forEach(x=>opt("boletim",x.competencia,mes(x.competencia)));if(boletimList.some(x=>x.competencia===old))$("boletim").value=old;
- const renderBoletim=()=>{const r=boletimList.find(x=>x.competencia===$("boletim").value);const f=Object.entries({juros:"Juros",primario:"Primário",cambio:"Câmbio",pib:"PIB",externa:"Externo"}).filter(([k])=>finite(r[k])).map(([k,nome])=>({nome,v:r[k]}));waterfall("boletim-grafico",[{nome:"Inicial",v:r.inicial,total:true},...f,{nome:"Outros",v:r.final-r.inicial-f.reduce((n,k)=>n+k.v,0)},{nome:"Final",v:r.final,total:true}],"p.p. do PIB");$("boletim-fonte").innerHTML='DBGG: '+fmt(r.dbgg,1)+'% do PIB. <a href="'+r.fonte+'" target="_blank" rel="noopener">Consultar boletim do BCB</a>. Outros inclui efeitos não discriminados e arredondamento.'};
+ const renderBoletim=()=>{const r=boletimList.find(x=>x.competencia===$("boletim").value);const f=Object.entries({juros:"Juros",primario:"Primário",cambio:"Câmbio",pib:"PIB",externa:"Externo"}).filter(([k])=>finite(r[k])).map(([k,nome])=>({nome,v:r[k]}));waterfall("boletim-grafico",[{nome:"Inicial",v:r.inicial,total:true},...f,{nome:"Outros",v:r.final-r.inicial-f.reduce((n,k)=>n+k.v,0)},{nome:"Final",v:r.final,total:true}],"% do PIB");$("boletim-detalhes").innerHTML=table(["Fator","Contribuição (p.p.)"],[...f.map(k=>[k.nome,sinal(k.v)]),["Outros",sinal(r.final-r.inicial-f.reduce((n,k)=>n+k.v,0))]]);$("boletim-fonte").innerHTML='DBGG: '+fmt(r.dbgg,1)+'% do PIB. <a href="'+r.fonte+'" target="_blank" rel="noopener">Consultar boletim do BCB</a>. Outros inclui efeitos não discriminados e arredondamento.'};
  $("boletim").onchange=renderBoletim;renderBoletim()}
  $("bruta-card").hidden=s!==total;
- line("bruta",labels,[{nome:"DLSP",cor:"#006f65",v:indices.map(i=>val(i,"p:"+total))},{nome:"DBGG",cor:"#a86020",v:indices.map(i=>val(i,"DBGG"))}],"% do PIB");
+ const comuns=indices.filter(i=>finite(val(i,"DBGG"))&&finite(val(i,"p:"+total)));
+ line("bruta",comuns.map(i=>index[i]),[{nome:"DLSP",cor:"#006f65",v:comuns.map(i=>val(i,"p:"+total))},{nome:"DBGG",cor:"#a86020",v:comuns.map(i=>val(i,"DBGG"))}],"% do PIB");
  line("inflacao",labels,[{nome:"Nominal",cor:"#254f77",v:indices.map(i=>valor(i,s,"r"))},{nome:"Corrigida pelo IPCA",cor:"#006f65",v:indices.map(i=>valor(i,s,"i"))}],"R$ tri");
  $("referencia-ipca").textContent="Poder de compra de "+mes(index[b])+".";
  }
@@ -201,6 +215,7 @@ function atualizar(){
 }
 for(const id of ["inicio","fim","medida","setor"])$(id).onchange=()=>{if(+$("inicio").value>+$("fim").value){if(id==="inicio")$("fim").value=$("inicio").value;else $("inicio").value=$("fim").value}if(id==="setor"){const s=$("setor").value;selected=new Set(s===total?[total,...grupos]:[total,s]);$("detalhar").checked=s==="Empresas Estatais";checks()}atualizar()};
 $("detalhar").onchange=atualizar;
+$("frequencia-fatores").onchange=atualizar;
 $("periodo").textContent="Brasil · Banco Central · "+mes(index[0])+" a "+mes(index.at(-1));$("app").hidden=false;atualizar();
 })().catch(err=>{console.error(err);document.getElementById("periodo").textContent="Não foi possível carregar o painel. Abra o arquivo em uma versão atual do Chrome, Edge, Firefox ou Opera."});
 </script></html>

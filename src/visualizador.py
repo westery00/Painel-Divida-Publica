@@ -23,7 +23,7 @@ class Visualizador:
             template=self.template,
             paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
             font=dict(family=tema.FONTE, color=tema.TEXTO, size=12),
-            height=altura,
+            height=altura, dragmode=False,
             margin=dict(l=8, r=8, t=48 if (legenda or titulo) else 12, b=8),
             showlegend=legenda,
             separators=",.",  # decimal com vírgula e milhar com ponto
@@ -33,8 +33,8 @@ class Visualizador:
         )
         if titulo:
             fig.update_layout(title=dict(text=titulo, x=0.01, xanchor="left", font=dict(size=15)))
-        fig.update_xaxes(gridcolor=tema.GRADE, zeroline=False, linecolor=tema.GRADE, title_text="")
-        fig.update_yaxes(gridcolor=tema.GRADE, zeroline=False, linecolor=tema.GRADE)
+        fig.update_xaxes(gridcolor=tema.GRADE, zeroline=False, linecolor=tema.GRADE, title_text="", fixedrange=True, automargin=True)
+        fig.update_yaxes(gridcolor=tema.GRADE, zeroline=False, linecolor=tema.GRADE, fixedrange=True, automargin=True)
         if rotulo_y:
             fig.update_yaxes(title_text=rotulo_y)
         return fig
