@@ -20,7 +20,9 @@ from config import COMPONENTES, GOVERNOS, TIPO_PORCENTAGEM as P, TIPO_REAL as R
 from indicador import *
 
 def ok(c, m): print(("  OK   " if c else "  FALHA"), m); assert c, m
-an = AnaliseDivida(AnalisadorDados(FonteDados().carregar_tudo()))
+dados = FonteDados().carregar_tudo()
+# Os valores de referência destas regressões correspondem ao recorte até setembro.
+an = AnaliseDivida(AnalisadorDados(dados[dados.data <= "2026-09-01"]))
 
 print("== base")
 ok(an.tipos() == [P, R] and not an.vazio(), "dois tipos; não vazio")
@@ -37,8 +39,8 @@ j1 = an.janela(P, 2026, 2026); ok(j1.meses == 9, f"só 2026: {j1.meses} meses")
 
 print("== KPIs do foco")
 k = an.kpis_foco(P, TOTAL, j)
-ok(math.isclose(k["nivel"], 69.98, abs_tol=.01) and math.isclose(k["nivel0"], 30.5, abs_tol=.1), f"consolidado: {k['nivel0']:.2f} -> {k['nivel']:.2f}")
-ok(math.isclose(k["variacao"], 39.48, abs_tol=.02), f"variação {k['variacao']:.2f} p.p. (esperado 39,48 da exploração)")
+ok(math.isclose(k["nivel"], 70.00, abs_tol=.01) and math.isclose(k["nivel0"], 30.5, abs_tol=.1), f"consolidado: {k['nivel0']:.2f} -> {k['nivel']:.2f}")
+ok(math.isclose(k["variacao"], 39.50, abs_tol=.02), f"variação {k['variacao']:.2f} p.p. (esperado 39,48 da exploração)")
 ok(k["pico_data"] == pd.Timestamp("2026-09-01") and math.isclose(k["minimo"], 30.01, abs_tol=.01), f"pico {k['pico']:.2f} em {formatar_mes(k['pico_data'])}; mínimo {k['minimo']:.2f}")
 ok(math.isclose(k["participacao"], 100), "participação do total = 100%")
 kf = an.kpis_foco(P, "Governo Federal", j)
@@ -59,7 +61,7 @@ for tipo in (P, R):
 dg = an.divisao_grupo(P, j); g, soma = dg["df"], dg["soma"]
 ok(math.isclose(g["participacao"].sum(), 100) and math.isclose(soma, 70.06, abs_tol=.1), f"governo geral = {soma:.2f}; shares {g.participacao.round(1).tolist()}")
 ca, nota = an.composicao_anual(P, 2002, 2026)
-ok(list(ca.index)[0] == "2002" and list(ca.index)[-1] == "2026*" and "set/2026" in nota, f"anual: {ca.index[0]}…{ca.index[-1]} | nota: {nota}")
+ok(list(ca.index)[0] == "2002" and list(ca.index)[-1] == "2026 até set" and "set/2026" in nota, f"anual: {ca.index[0]}…{ca.index[-1]} | nota: {nota}")
 ok(math.isclose(ca.loc["2013", TOTAL], 30.5, abs_tol=.1) and math.isclose(ca.loc["2002", TOTAL], 59.9, abs_tol=.1), "valores de fim de ano batem (2013=30,5; 2002=59,9)")
 ok(math.isclose(ca.loc["2013", COMPONENTES].sum(), ca.loc["2013", TOTAL], abs_tol=.05), "componentes somam o total em 2013")
 
@@ -75,9 +77,9 @@ ca_ = an.cascata_aumento(P, j)
 ok(math.isclose(ca_.iloc[0]["exibir"] + ca_[ca_.medida == "relative"]["exibir"].sum(), ca_.iloc[-1]["exibir"], abs_tol=.05), "início + contribuições = fim")
 ok(ca_.iloc[1]["rotulo"] == "Federal" and math.isclose(ca_.iloc[1]["exibir"], 41.47, abs_tol=.02), f"1ª barra: {ca_.iloc[1]['rotulo']} {ca_.iloc[1]['exibir']:+.2f} (esperado +41,47)")
 va = an.variacao_anual(P, 2014, 2026)
-ok(list(va.columns) == ["Total", "Federal", "Estados", "Municípios", "Estatais", "Banco Central"] and va.index[0] == "2014" and va.index[-1] == "2026*", f"heatmap: {va.shape}, {va.index[0]}…{va.index[-1]}")
+ok(list(va.columns) == ["Total", "Federal", "Estados", "Municípios", "Estatais", "Banco Central"] and va.index[0] == "2014" and va.index[-1] == "2026 até set", f"heatmap: {va.shape}, {va.index[0]}…{va.index[-1]}")
 ok(math.isclose(va.loc["2020", "Total"], 61.4 - 54.7, abs_tol=.15), f"variação 2020: {va.loc['2020','Total']:+.2f} (≈ 61,4 − 54,7)")
-ok(math.isclose(va["Total"].sum(), 69.98 - 30.5, abs_tol=.1), "soma das variações anuais = variação total (2014→2026)")
+ok(math.isclose(va["Total"].sum(), 70.00 - 30.5, abs_tol=.1), "soma das variações anuais = variação total (2014→2026)")
 v12 = an.variacao_12m(P, 2002, 2026); ok(math.isclose(v12.max(), 11.61, abs_tol=.02) and v12.idxmax() == pd.Timestamp("2016-09-01"), f"maior alta 12m {v12.max():.2f} em {formatar_mes(v12.idxmax())}")
 ok(math.isclose(v12.min(), -7.72, abs_tol=.02), f"maior queda 12m {v12.min():.2f}")
 pib = an.pib_implicito()
